@@ -56,7 +56,7 @@
     catch { return ""; }
   }
 
-  const TYPE_LABEL = { code: "Codes", sale: "Sale", refurb: "Open-box", cashback: "Cashback", tool: "Tool", community: "Community", program: "Program" };
+  const TYPE_LABEL = { code: "Codes", sale: "Sale", refurb: "Refurb/open-box", cashback: "Cashback", tool: "Tool", community: "Community", program: "Program" };
   function dealHtml(name) {
     const d = typeof DEALS !== "undefined" && DEALS[name];
     if (!d) return "";
@@ -153,6 +153,7 @@
     results.innerHTML = storeNote + SOURCES.map((cat, i) => {
       if (cat.kind === "coupon-stores") return couponHtml(cat, i);
       const items = visibleItems(cat);
+      if (!items.length) return "";
       return `
       <section class="category">
         <div class="cat-head">

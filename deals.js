@@ -2,6 +2,17 @@
 // update the value + LAST_VERIFIED when you re-check. Keys must match `name` in sources.js.
 const LAST_VERIFIED = "2026-09-07";
 const DEALS = {
+  // Refurbished stores
+  "Back Market": { offer: "1-year warranty; 30-day money back", type: "refurb" },
+  "eBay Refurbished": { offer: "Refurbished listings only, cheapest first", type: "refurb" },
+  "Amazon Renewed": { offer: "Amazon's refurbished range; check the listing's warranty", type: "refurb" },
+  "Newegg Refurbished": { offer: "Recertified computers, parts and TVs", type: "refurb" },
+  "Walmart Restored": { offer: "Walmart's refurbished range; some results may be new", type: "refurb" },
+  "Swappa": { offer: "Used phones and gadgets from other people", type: "refurb" },
+  "Apple Certified Refurbished": { offer: "1-year warranty, from Apple", type: "refurb" },
+  "Dell Outlet": { offer: "Certified refurbished; same warranty as new", type: "refurb" },
+  "Lenovo Outlet": { offer: "Lenovo Certified Refurbished PCs and monitors", type: "refurb" },
+
   // Retailers
   "Sony Store": { offer: "Frequent $100–$500 off select BRAVIA; free shipping", type: "sale" },
   "Sony Certified Refurbished": { offer: "Up to 30% off list w/ 90-day warranty", type: "refurb" },

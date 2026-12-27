@@ -67,6 +67,21 @@ const SOURCES = [
     items: []
   },
   {
+    category: "♻️ Refurbished Stores",
+    blurb: "Refurbished and used tech. Compare the warranty as well as the price, and check each listing before you buy.",
+    items: [
+      { name: "Back Market", url: "https://www.backmarket.com/en-us/search?q={q}", top: true, not: APPAREL },
+      { name: "eBay Refurbished", url: "https://www.ebay.com/sch/i.html?_nkw={q}&LH_ItemCondition=2000%7C2010%7C2020%7C2030&_sop=15", not: APPAREL },
+      { name: "Amazon Renewed", url: "https://www.amazon.com/s?k={q}+renewed", not: APPAREL },
+      { name: "Newegg Refurbished", url: "https://www.newegg.com/p/pl?d={q}+refurbished&Order=1", not: APPAREL },
+      { name: "Walmart Restored", url: "https://www.walmart.com/search?q={q}+restored", not: APPAREL },
+      { name: "Swappa", url: "https://swappa.com/search?q={q}", not: APPAREL },
+      { name: "Apple Certified Refurbished", url: "https://www.apple.com/shop/refurbished", only: /\b(apple|iphone|ipad|ipod|macbook|imac|mac|airpods)\b/i },
+      { name: "Dell Outlet", url: "https://www.dell.com/en-us/shop/lp/outlet", only: /\b(dell|alienware|laptops?|desktops?|monitors?|pc|computers?)\b/i },
+      { name: "Lenovo Outlet", url: "https://www.lenovo.com/us/outletus/en/", only: /\b(lenovo|thinkpad|thinkbook|ideapad|legion|laptops?|desktops?|monitors?|pc|computers?)\b/i }
+    ]
+  },
+  {
     category: "🏪 Retailer Deal Pages (direct)",
     blurb: "Each card opens that store's own search. We can't see their stock, so a result may be empty or sold out — check the verified prices above first.",
     items: [

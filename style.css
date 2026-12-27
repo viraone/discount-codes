@@ -307,7 +307,7 @@ body:not(.searched) .hero { min-height: 70vh; display: flex; align-items: center
 .p-sub .instock { color: #3ddc84; font-weight: 700; }
 
 .deal-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
-.deal { min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--border); background: var(--card); color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
-.deal.active { background: #3ddc84; border-color: #3ddc84; color: #06210f; }
+.deal-tabs .deal { min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--border); background: var(--card); color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
+.deal-tabs .deal.active { background: #3ddc84; border-color: #3ddc84; color: #06210f; }
 .p-card .p-price .off { display: block; font-size: 12px; font-weight: 800; color: #ffcc33; }
 @media (max-width: 520px) { .deal-tabs { display: grid; grid-template-columns: 1fr 1fr; } }
