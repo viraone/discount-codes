@@ -25,20 +25,35 @@ export default {
     const q = (url.searchParams.get("q") || "").replace(/\s+/g, " ").trim().slice(0, MAX_QUERY).toLowerCase();
     if (q.length < 2) return json({ error: "q is required" }, 400, cors);
 
+    let deal = (url.searchParams.get("deal") || "all").toLowerCase();
+    if (!["all", "sale", "refurb", "openbox"].includes(deal)) deal = "all";
+
     // One cache entry per normalized query, shared by every visitor.
     const cache = caches.default;
-    const cacheKey = new Request(`https://cache.local/search?q=${encodeURIComponent(q)}`);
+    const cacheKey = new Request(`https://cache.local/search?q=${encodeURIComponent(q)}&deal=${deal}`);
     const hit = await cache.match(cacheKey);
     if (hit) {
       const body = await hit.json();
       return json({ ...body, cached: true }, 200, cors);
     }
 
-    const [bb, eb] = await Promise.allSettled([bestBuy(q, env), ebay(q, env)]);
-    const sources = {
-      bestbuy: bb.status === "fulfilled" ? { ok: true, count: bb.value.length } : { ok: false, error: String(bb.reason?.message || bb.reason) },
-      ebay: eb.status === "fulfilled" ? { ok: true, count: eb.value.length } : { ok: false, error: String(eb.reason?.message || eb.reason) },
+    const [bb, eb] = await Promise.allSettled([
+      bestBuy(q, env, deal),
+      deal === "all" && env.EBAY_CLIENT_ID && env.EBAY_CLIENT_SECRET ? ebay(q, env) : Promise.reject(new Error("skipped"))
+    ]);
+    
+    const sanitize = (msg) => {
+      if (env.BESTBUY_API_KEY) return msg.replace(new RegExp(env.BESTBUY_API_KEY, 'g'), '***');
+      return msg;
     };
+
+    const sources = {
+      bestbuy: bb.status === "fulfilled" ? { ok: true, count: bb.value.length } : { ok: false, error: sanitize(String(bb.reason?.message || bb.reason)) },
+    };
+    if (deal === "all" && env.EBAY_CLIENT_ID && env.EBAY_CLIENT_SECRET) {
+      sources.ebay = eb.status === "fulfilled" ? { ok: true, count: eb.value.length } : { ok: false, error: sanitize(String(eb.reason?.message || eb.reason)) };
+    }
+
     const listings = [...(bb.value || []), ...(eb.value || [])]
       .filter((l) => l.price > 0 && l.title)
       .sort((a, b) => a.price - b.price);
@@ -46,7 +61,7 @@ export default {
 
     const res = json(body, 200, cors);
     // Only cache runs where at least one source answered, so a transient outage isn't remembered for 15 min.
-    if (sources.bestbuy.ok || sources.ebay.ok) {
+    if (sources.bestbuy.ok || sources.ebay?.ok) {
       ctx.waitUntil(cache.put(cacheKey, new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json", "Cache-Control": `public, max-age=${CACHE_TTL}` } })));
     }
     return res;
@@ -60,25 +75,47 @@ function json(body, status, headers) {
 // ---------- Best Buy ----------
 // Keyword search: every word becomes its own search= clause (AND). Catalog-style queries with a
 // stray word ("lcd") can match nothing, so drop words from the end until something comes back.
-async function bestBuy(q, env) {
+async function bestBuy(q, env, deal) {
   if (!env.BESTBUY_API_KEY) throw new Error("BESTBUY_API_KEY not set");
   const words = q.split(" ").filter((w) => /^[a-z0-9.'-]+$/i.test(w));
   if (!words.length) return [];
-  const show = "sku,name,salePrice,regularPrice,onSale,image,url,customerReviewAverage,customerReviewCount,condition,freeShipping,onlineAvailability";
+  
+  let show = "sku,name,salePrice,regularPrice,onSale,image,url,customerReviewAverage,customerReviewCount,condition,freeShipping,onlineAvailability";
+  let sort = "salePrice.asc";
+  let pageSize = 50;
+  let extraParams = "";
+
+  if (deal === "sale") {
+    extraParams = "&onSale=true";
+    sort = "percentSavings.dsc";
+  } else if (deal === "refurb") {
+    extraParams = "&condition=refurbished";
+  } else if (deal === "openbox") {
+    show = "sku";
+    pageSize = 100;
+  }
+
   for (let n = words.length; n >= Math.min(2, words.length); n--) {
     const terms = words.slice(0, n).map((w) => `search=${encodeURIComponent(w)}`).join("&");
-    const url = `https://api.bestbuy.com/v1/products(${terms})?apiKey=${env.BESTBUY_API_KEY}&format=json&show=${show}&sort=salePrice.asc&pageSize=50`;
+    const url = `https://api.bestbuy.com/v1/products(${terms}${extraParams})?apiKey=${env.BESTBUY_API_KEY}&format=json&show=${show}&sort=${sort}&pageSize=${pageSize}`;
     const r = await fetch(url, { headers: { Accept: "application/json" } });
     if (!r.ok) throw new Error(`Best Buy HTTP ${r.status}`);
     const j = await r.json();
     const products = (j.products || []).filter((p) => p.onlineAvailability !== false);
+    
     if (products.length) {
+      if (deal === "openbox") {
+        const skus = products.map(p => p.sku).filter(Boolean);
+        if (!skus.length) return [];
+        return await openBox(skus, env);
+      }
+      
       return products.map((p) => ({
         store: "Best Buy",
         title: p.name,
         price: Number(p.salePrice),
         wasPrice: p.onSale && p.regularPrice > p.salePrice ? Number(p.regularPrice) : null,
-        condition: /refurb/i.test(p.condition || "") ? "Refurbished" : /pre-?owned|used/i.test(p.condition || "") ? "Used" : "New",
+        condition: deal === "refurb" ? "Refurbished" : (/refurb/i.test(p.condition || "") ? "Refurbished" : /pre-?owned|used/i.test(p.condition || "") ? "Used" : "New"),
         image: p.image || null,
         url: p.url,
         rating: p.customerReviewAverage ?? null,
@@ -89,6 +126,32 @@ async function bestBuy(q, env) {
     }
   }
   return [];
+}
+
+async function openBox(skus, env) {
+  const url = `https://api.bestbuy.com/beta/products/openBox(sku%20in(${skus.join(',')}))?apiKey=${env.BESTBUY_API_KEY}`;
+  const r = await fetch(url, { headers: { Accept: "application/json" } });
+  if (!r.ok) throw new Error(`Best Buy HTTP ${r.status}`);
+  const j = await r.json();
+  const listings = [];
+  for (const item of (j.results || [])) {
+    for (const offer of (item.offers || [])) {
+      listings.push({
+        store: "Best Buy",
+        title: `${item.names?.title || ''} (${offer.condition})`,
+        price: Number(offer.prices?.current),
+        wasPrice: offer.prices?.regular > offer.prices?.current ? Number(offer.prices.regular) : null,
+        condition: "Open box",
+        image: item.images?.standard || null,
+        url: item.links?.web || null,
+        rating: item.customerReviews?.averageScore ?? null,
+        reviews: item.customerReviews?.count ?? null,
+        shipping: null,
+        seller: null,
+      });
+    }
+  }
+  return listings;
 }
 
 // ---------- eBay ----------

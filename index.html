@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Discount Code Finder — Search Every Deal Site at Once</title>
 <meta name="description" content="Type any product. Get one-click searches across 70+ coupon sites, retailers, cashback portals, price trackers and deal communities.">
-<link rel="stylesheet" href="style.css?v=20261020a">
+<link rel="stylesheet" href="style.css?v=20261227a">
 </head>
 <body role="application">
 <header class="hero" id="hero" role="search">
@@ -54,17 +54,10 @@
     <div class="cat-head">
       <div>
         <h2>💰 Prices right now</h2>
-        <p>Live listings from Best Buy and eBay, lowest price first. Compare here, then click one to buy.</p>
+        <p>Live listings from Best Buy. Click one to buy it there.</p>
       </div>
       <div class="live-controls">
         <span id="pricesCount" class="count"></span>
-        <label class="sortbox">Store
-          <select id="pStore">
-            <option value="all" selected>All stores</option>
-            <option value="Best Buy">Best Buy</option>
-            <option value="eBay">eBay</option>
-          </select>
-        </label>
         <label class="sortbox">Condition
           <select id="pCond">
             <option value="all" selected>Any</option>
@@ -82,6 +75,12 @@
           </select>
         </label>
       </div>
+    </div>
+    <div class="deal-tabs" role="group" aria-label="Deal type">
+      <button type="button" class="deal active" data-deal="all">All</button>
+      <button type="button" class="deal" data-deal="sale">On sale</button>
+      <button type="button" class="deal" data-deal="refurb">Refurbished</button>
+      <button type="button" class="deal" data-deal="openbox">Open box</button>
     </div>
     <div id="pricesHead" class="p-head"></div>
     <div id="pricesList" class="p-list"></div>
@@ -127,12 +126,13 @@
 </main>
 
 <footer class="container">
+  <p>Prices and product data from Best Buy. <a href="https://developer.bestbuy.com" target="_blank" rel="noopener"><img src="https://developer.bestbuy.com/images/bestbuy-logo.png" alt="Best Buy Developer Badge" height="40"></a></p>
   <p>Free static page · Hosted on Vultr</p>
 </footer>
 
-<script src="config.js?v=20261020a"></script>
-<script src="sources.js?v=20261020a"></script>
-<script src="deals.js?v=20261020a"></script>
-<script src="app.js?v=20261020a"></script>
+<script src="config.js?v=20261227a"></script>
+<script src="sources.js?v=20261227a"></script>
+<script src="deals.js?v=20261227a"></script>
+<script src="app.js?v=20261227a"></script>
 </body>
 </html>

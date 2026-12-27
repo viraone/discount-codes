@@ -282,6 +282,7 @@
   const PRICES_API = (typeof CONFIG !== "undefined" && CONFIG.PRICES_API ? CONFIG.PRICES_API : "").replace(/\/$/, "");
   let PRICES = null;        // last worker response
   let pricesFor = "";       // query it was fetched for
+  let DEAL = "all";
   const money = (n) => "$" + Number(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const storeClass = (s) => s.toLowerCase().replace(/[^a-z]/g, "");
 
@@ -295,17 +296,18 @@
       return;
     }
     const q = clean;
-    pricesFor = q;
+    const key = q + "|" + DEAL;
+    pricesFor = key;
     $("#pricesList").innerHTML = '<div class="p-skel"></div><div class="p-skel"></div><div class="p-skel"></div>';
     try {
-      const r = await fetch(`${PRICES_API}/search?q=${encodeURIComponent(q)}`);
+      const r = await fetch(`${PRICES_API}/search?q=${encodeURIComponent(q)}&deal=${DEAL}`);
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       const j = await r.json();
-      if (pricesFor !== q) return;   // user already searched something else
+      if (pricesFor !== key) return;   // user already searched something else
       PRICES = j;
       renderPrices();
     } catch (err) {
-      if (pricesFor !== q) return;
+      if (pricesFor !== key) return;
       PRICES = null;
       $("#pricesList").innerHTML = `<p class="muted">Couldn't reach the price service (${esc(err.message)}). The store cards below still work.</p>`;
     }
@@ -313,8 +315,8 @@
 
   function renderPrices() {
     if (!PRICES || !clean) return;
-    const store = $("#pStore").value, cond = $("#pCond").value, mode = $("#pSort").value;
-    let list = PRICES.listings.filter((l) => (store === "all" || l.store === store) && (cond === "all" || l.condition === cond));
+    const cond = $("#pCond").value, mode = $("#pSort").value;
+    let list = PRICES.listings.filter((l) => (cond === "all" || l.condition === cond));
     if (mode === "price-desc") list.sort((a, b) => b.price - a.price);
     else if (mode === "rating") list.sort((a, b) => (b.rating ?? -1) - (a.rating ?? -1) || a.price - b.price);
     else list.sort((a, b) => a.price - b.price);
@@ -326,7 +328,8 @@
     if (!all.length) {
       $("#pricesHead").innerHTML = "";
       $("#pricesCount").textContent = "";
-      $("#pricesList").innerHTML = `<p class="muted">No listings found for “${esc(clean)}” at Best Buy or eBay right now.${srcNote ? ` ${esc(srcNote)}.` : ""} Try fewer words (<button class="link" id="pFewer">search “${esc(clean.split(" ").slice(0, 3).join(" "))}”</button>) or use the store cards below.</p>`;
+      const dealLabel = DEAL === "sale" ? " (On sale)" : DEAL === "refurb" ? " (Refurbished)" : DEAL === "openbox" ? " (Open box)" : "";
+      $("#pricesList").innerHTML = `<p class="muted">No listings found for “${esc(clean)}”${dealLabel} at Best Buy right now.${srcNote ? ` ${esc(srcNote)}.` : ""} Try fewer words (<button class="link" id="pFewer">search “${esc(clean.split(" ").slice(0, 3).join(" "))}”</button>) or use the store cards below.</p>`;
       const b = $("#pFewer");
       if (b) b.addEventListener("click", () => search(clean.split(" ").slice(0, 3).join(" ")));
       return;
@@ -339,7 +342,7 @@
     const pool = main.length ? main : all;
     const hero = pool.find((l) => l.image) || pool[0];
     const lo = pool[0].price, hi = pool[pool.length - 1].price;
-    const byStore = ["Best Buy", "eBay"].map((s) => [s, all.filter((l) => l.store === s).length]).filter(([, n]) => n);
+    const byStore = ["Best Buy"].map((s) => [s, all.filter((l) => l.store === s).length]).filter(([, n]) => n);
     const newLo = pool.filter((l) => l.condition === "New").map((l) => l.price);
     const accCount = all.length - pool.length;
     $("#pricesHead").innerHTML = `
@@ -368,12 +371,21 @@
         <div class="p-price">
           <span class="now">${money(l.price)}</span>
           ${l.wasPrice ? `<span class="was">${money(l.wasPrice)}</span>` : ""}
+          ${l.wasPrice > l.price ? `<span class="off">${Math.round((1 - l.price / l.wasPrice) * 100)}% off</span>` : ""}
           <span class="ship">${l.shipping === 0 ? "Free shipping" : l.shipping > 0 ? `+ ${money(l.shipping)} shipping` : "Shipping at checkout"}</span>
           <span class="buy">View at ${esc(l.store)} →</span>
         </div>
       </a>`).join("");
   }
-  ["#pStore", "#pCond", "#pSort"].forEach((id) => $(id).addEventListener("change", renderPrices));
+  ["#pCond", "#pSort"].forEach((id) => $(id).addEventListener("change", renderPrices));
+  document.querySelectorAll(".deal-tabs .deal").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      DEAL = btn.dataset.deal;
+      document.querySelectorAll(".deal-tabs .deal").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      loadPrices();
+    });
+  });
 
   function search(text, push = true) {
     raw = text.trim();
