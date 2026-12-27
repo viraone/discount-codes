@@ -76,6 +76,7 @@ const SOURCES = [
       { name: "Newegg Refurbished", url: "https://www.newegg.com/p/pl?d={q}+refurbished&Order=1", not: APPAREL },
       { name: "Walmart Restored", url: "https://www.walmart.com/search?q={q}+restored", not: APPAREL },
       { name: "Swappa", url: "https://swappa.com/search?q={q}", not: APPAREL },
+      { name: "Woot Refurbished", url: "https://www.google.com/search?q={q}+refurbished+site%3Awoot.com", host: "woot.com (via Google)", not: APPAREL },
       { name: "Apple Certified Refurbished", url: "https://www.apple.com/shop/refurbished", only: /\b(apple|iphone|ipad|ipod|macbook|imac|mac|airpods)\b/i },
       { name: "Dell Outlet", url: "https://www.dell.com/en-us/shop/lp/outlet", only: /\b(dell|alienware|laptops?|desktops?|monitors?|pc|computers?)\b/i },
       { name: "Lenovo Outlet", url: "https://www.lenovo.com/us/outletus/en/", only: /\b(lenovo|thinkpad|thinkbook|ideapad|legion|laptops?|desktops?|monitors?|pc|computers?)\b/i }

@@ -9,6 +9,7 @@ const DEALS = {
   "Newegg Refurbished": { offer: "Recertified computers, parts and TVs", type: "refurb" },
   "Walmart Restored": { offer: "Walmart's refurbished range; some results may be new", type: "refurb" },
   "Swappa": { offer: "Used phones and gadgets from other people", type: "refurb" },
+  "Woot Refurbished": { offer: "Amazon-owned one-off deals; check each warranty", type: "refurb" },
   "Apple Certified Refurbished": { offer: "1-year warranty, from Apple", type: "refurb" },
   "Dell Outlet": { offer: "Certified refurbished; same warranty as new", type: "refurb" },
   "Lenovo Outlet": { offer: "Lenovo Certified Refurbished PCs and monitors", type: "refurb" },
